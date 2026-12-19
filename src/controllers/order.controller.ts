@@ -805,9 +805,7 @@ export async function createOrder(
       await getNextOrderNumber();
 
     const session = await mongoose.startSession();
-    let order: import("mongoose").HydratedDocument<import("../models/order.model").OrderDocument> | undefined;
-    try {
-      await session.withTransaction(async () => {
+    const order = await session.withTransaction(async () => {
         const salesStockReservation = await reserveSalesStock(orderItems, session);
         const [created] = await Order.create([{
         requestKey,
@@ -849,11 +847,8 @@ export async function createOrder(
         generalNotes,
         salesStockReservation,
       }], { session });
-        order = created;
-      });
-    } finally {
-      await session.endSession();
-    }
+        return created;
+      }).finally(() => session.endSession());
     if (!order) throw new Error("No se pudo registrar el pedido.");
 
     response
