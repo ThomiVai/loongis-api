@@ -1,3 +1,4 @@
+import { getSalesStock, salesAvailability } from "../services/salesStock.service";
 import mongoose from "mongoose";
 
 import type {
@@ -1725,6 +1726,14 @@ export async function getPublicAvailability(
         )
         .lean();
 
+    const salesStock = await getSalesStock();
+    const applySalesStock = (item: { legacyId?: number; available: boolean }) => {
+      if (!salesStock) return item;
+      const limit = salesAvailability(item.legacyId, salesStock);
+      return { ...item, ...limit, available: item.available && limit.available,
+        reason: item.available && !limit.available ? "stock" : undefined };
+    };
+
     if (
       !await isInventoryTrackingEnabled()
     ) {
@@ -1739,8 +1748,7 @@ export async function getPublicAvailability(
               legacyId:
                 product.legacyId,
               available: true,
-            }),
-          ),
+            })).map(applySalesStock),
       });
 
       return;
@@ -1931,7 +1939,7 @@ export async function getPublicAvailability(
     response.status(200).json({
       success: true,
       trackingEnabled: true,
-      data: availability,
+      data: availability.map(applySalesStock),
     });
   } catch (error) {
     console.error(

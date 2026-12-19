@@ -1,3 +1,4 @@
+import type { SalesStock } from "./salesStock.model";
 import {
   Schema,
   model,
@@ -106,6 +107,7 @@ export interface OrderDocument {
   status: OrderStatus;
   kitchenStatus?: KitchenStatus;
 
+  salesStockReservation?: SalesStock;
   inventoryDeductedAt?: Date;
 
   inventoryTrackingStatus?:
@@ -388,6 +390,11 @@ const orderSchema =
         type: String,
         enum: ["new", "preparing", "ready", "completed"],
         default: "new",
+      },
+
+      salesStockReservation: {
+        type: new Schema({ doubleBurgers: Number, friesCommon: Number, friesCheddar: Number, friesLuck: Number }, { _id: false }),
+        default: undefined,
       },
 
       inventoryDeductedAt: {

@@ -1,3 +1,4 @@
+import { reserveSalesStock, SalesStockError } from "../services/salesStock.service";
 import { orderRequestHash, validRequestKey } from "../services/orderIdempotency";
 import type {
   Request,
@@ -803,8 +804,10 @@ export async function createOrder(
     const orderNumber =
       await getNextOrderNumber();
 
-    const order =
-      await Order.create({
+    const session = await mongoose.startSession();
+    const order = await session.withTransaction(async () => {
+        const salesStockReservation = await reserveSalesStock(orderItems, session);
+        const [created] = await Order.create([{
         requestKey,
         requestHash,
         orderNumber,
@@ -842,7 +845,11 @@ export async function createOrder(
         kitchenStatus: "new",
 
         generalNotes,
-      });
+        salesStockReservation,
+      }], { session });
+        return created;
+      }).finally(() => session.endSession());
+    if (!order) throw new Error("No se pudo registrar el pedido.");
 
     response
       .status(201)
@@ -858,6 +865,10 @@ export async function createOrder(
   } catch (error) {
     if ((error as {code?:number})?.code === 11000 && requestKey) {
       try { if (await returnExisting()) return; } catch (retryError) { error = retryError; }
+    }
+    if (error instanceof SalesStockError) {
+      response.status(error.statusCode).json({ success: false, message: error.message });
+      return;
     }
     if (
       error instanceof

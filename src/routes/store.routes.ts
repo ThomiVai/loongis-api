@@ -1,3 +1,5 @@
+import { readSalesStock, updateSalesStock } from "../controllers/salesStock.controller";
+import { requireOwner } from "../middlewares/requireAdmin";
 import {
   Router,
 } from "express";
@@ -24,3 +26,6 @@ storeRouter.patch(
   requireAdmin,
   updateStoreStatus,
 );
+
+storeRouter.get("/sales-stock", requireAdmin, requireOwner, readSalesStock);
+storeRouter.patch("/sales-stock", requireAdmin, requireOwner, updateSalesStock);
