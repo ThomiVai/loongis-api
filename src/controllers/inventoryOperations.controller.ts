@@ -1749,7 +1749,6 @@ export async function getPublicAvailability(
                 product.legacyId,
               available: true,
             })).map(applySalesStock),
-          ),
       });
 
       return;
