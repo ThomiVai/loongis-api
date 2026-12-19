@@ -1,3 +1,4 @@
+import { releaseSalesStock } from "./salesStock.service";
 import mongoose, {
   type ClientSession,
   type HydratedDocument,
@@ -1246,6 +1247,11 @@ export async function cancelOrderWithInventory(
             order.inventoryTrackingStatus =
               "kept_as_waste";
           }
+        }
+
+        if (order.salesStockReservation && (order.status === "pending" || restoreInventory)) {
+          await releaseSalesStock(order.salesStockReservation, session);
+          order.salesStockReservation = undefined;
         }
 
         order.status =
